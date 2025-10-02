@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carregando - LeadFlow CRM</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+        }
+
+        .loading-container {
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            font-size: 2rem;
+            font-weight: 700;
+        }
+
+        .logo i {
+            font-size: 2.5rem;
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .loading-spinner {
+            margin: 2rem 0;
+        }
+
+        .loading-spinner i {
+            font-size: 3rem;
+            animation: spin 1s linear infinite;
+            opacity: 0.8;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-size: 1.2rem;
+            font-weight: 500;
+            opacity: 0.9;
+            margin-bottom: 0.5rem;
+        }
+
+        .loading-subtitle {
+            font-size: 1rem;
+            opacity: 0.7;
+        }
+
+        .progress-bar {
+            width: 200px;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 2px;
+            margin: 2rem auto;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 2px;
+            width: 0%;
+            animation: progress 3s ease-in-out infinite;
+        }
+
+        @keyframes progress {
+            0% { width: 0%; }
+            50% { width: 70%; }
+            100% { width: 100%; }
+        }
+
+        .error-message {
+            background: rgba(220, 38, 38, 0.2);
+            border: 1px solid rgba(220, 38, 38, 0.3);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 2rem;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .retry-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            margin-top: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .retry-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+    </style>
+</head>
+<body>
+    <div class="loading-container">
+        <div class="logo">
+            <i class="fas fa-chart-line"></i>
+            <span>LeadFlow CRM</span>
+        </div>
+        
+        <div class="loading-spinner">
+            <i class="fas fa-spinner"></i>
+        </div>
+        
+        <div class="loading-text" id="loadingText">Verificando autenticação...</div>
+        <div class="loading-subtitle">Aguarde um momento</div>
+        
+        <div class="progress-bar">
+            <div class="progress-fill"></div>
+        </div>
+
+        <div class="error-message" id="errorMessage">
+            <div><i class="fas fa-exclamation-triangle"></i> Erro ao carregar o sistema</div>
+            <button class="retry-btn" onclick="location.reload()">
+                <i class="fas fa-redo"></i> Tentar novamente
+            </button>
+        </div>
+    </div>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+    
+    <script src="firebase-config.js"></script>
+    
+    <script>
+        let loadingSteps = [
+            'Verificando autenticação...',
+            'Carregando configurações...',
+            'Preparando interface...',
+            'Quase pronto...'
+        ];
+        
+        let currentStep = 0;
+        let loadingInterval;
+        let timeoutId;
+
+        function updateLoadingText() {
+            const loadingText = document.getElementById('loadingText');
+            if (currentStep < loadingSteps.length) {
+                loadingText.textContent = loadingSteps[currentStep];
+                currentStep++;
+            }
+        }
+
+        function showError(message) {
+            const errorMessage = document.getElementById('errorMessage');
+            const loadingText = document.getElementById('loadingText');
+            
+            clearInterval(loadingInterval);
+            clearTimeout(timeoutId);
+            
+            loadingText.textContent = message || 'Erro ao carregar o sistema';
+            errorMessage.classList.add('show');
+        }
+
+        function checkAuth() {
+            if (!firebase.auth) {
+                showError('Firebase Auth não disponível');
+                return;
+            }
+
+            firebase.auth().onAuthStateChanged(function(user) {
+                if (user) {
+                    // Usuário autenticado, redirecionar para o CRM
+                    setTimeout(() => {
+                        window.location.href = 'index.html';
+                    }, 1500);
+                } else {
+                    // Usuário não autenticado, redirecionar para login
+                    setTimeout(() => {
+                        window.location.href = 'login.html';
+                    }, 1500);
+                }
+            });
+        }
+
+        // Inicializar
+        document.addEventListener('DOMContentLoaded', function() {
+            // Atualizar texto de loading a cada 800ms
+            loadingInterval = setInterval(updateLoadingText, 800);
+            
+            // Timeout de segurança (10 segundos)
+            timeoutId = setTimeout(() => {
+                showError('Tempo limite excedido. Verifique sua conexão.');
+            }, 10000);
+            
+            // Aguardar Firebase carregar
+            if (typeof firebase !== 'undefined') {
+                checkAuth();
+            } else {
+                const checkFirebase = setInterval(() => {
+                    if (typeof firebase !== 'undefined') {
+                        clearInterval(checkFirebase);
+                        checkAuth();
+                    }
+                }, 100);
+            }
+        });
+    </script>
+</body>
+</html>
